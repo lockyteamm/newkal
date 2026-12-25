@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+    <meta name="theme-color" content="#102e41">
+    <title>Canal Veloce — Venice Speedboat Race</title>
+  </head>
+  <body>
+    <canvas aria-label="Canal Veloce speedboat race"></canvas>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M3.4 10A8.8 8.8 0 1 1 5 17M3.4 4.6V10h5.4"/></symbol>
+      <symbol id="sound" viewBox="0 0 24 24"><path d="M11.9 4 6 9H3v6h3l5.9 5z" fill="currentColor"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="muted" viewBox="0 0 24 24"><path d="M11.9 4 6 9H3v6h3l5.9 5z" fill="currentColor"/><path d="m16 9 6 6m-6 0 6-6"/></symbol>
+    </svg>
+    <main aria-label="Race information">
+      <section class="stats glass">
+        <div class="stat">
+          <svg class="timer" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="18.5" r="11.2"/><path d="M16 3v3m-3-4h6m6 8 2-2m-1-1.7 2.6 2.6M16 12v6l4 2"/>
+          </svg>
+          <div><h2>Time left</h2><strong id="time">01:10</strong></div>
+        </div>
+        <div class="stat">
+          <svg class="bridge" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M2 13h28M4 13v12h4a8 8 0 0 1 16 0h4V13M4 12V6m24 6V6M4 8c6-5 18-5 24 0M10 5v7m6-8v8m6-7v7M2 28.5q3.5 2 7 0t7 0 7 0 7 0"/>
+          </svg>
+          <div><h2>Gates</h2><strong><span id="count">0</span><small> / <span id="total">8</span></small></strong></div>
+        </div>
+      </section>
+      <div class="actions">
+        <button id="audio" class="glass" type="button" aria-label="Sound" title="Sound" aria-pressed="false"><svg><use href="#muted"/></svg></button>
+        <button id="restart" class="glass" type="button" aria-label="Restart race" title="Restart (R)"><svg><use href="#reset"/></svg></button>
+      </div>
+      <div class="hints glass">
+        <div><kbd data-action="left"><svg><use href="#arrow"/></svg></kbd><kbd data-action="right"><svg><use href="#arrow"/></svg></kbd>Steer</div>
+        <div><kbd data-action="throttle"><svg><use href="#arrow"/></svg></kbd>Throttle</div>
+        <div><kbd data-action="brake"><svg><use href="#arrow"/></svg></kbd>Brake</div>
+      </div>
+      <div class="pad">
+        <button data-action="left" class="glass" aria-label="Steer left"><svg><use href="#arrow"/></svg></button>
+        <button data-action="right" class="glass" aria-label="Steer right"><svg><use href="#arrow"/></svg></button>
+        <button data-action="brake" class="glass" aria-label="Brake"><svg><use href="#arrow"/></svg></button>
+        <button data-action="throttle" class="glass" aria-label="Throttle"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <div class="dial" aria-label="Boat speed">
+        <svg viewBox="0 0 150 150" aria-hidden="true">
+          <circle cx="75" cy="75" r="73" fill="#07243bd9" stroke="#fff7" stroke-width="1"/>
+          <g transform="rotate(137 75 75)" stroke-width="7">
+            <circle cx="75" cy="75" r="62" stroke="#ffffff40" pathLength="360" stroke-dasharray="266 360"/>
+            <circle id="rev" cx="75" cy="75" r="62" stroke="#ffda52" pathLength="360" stroke-dasharray="0 360"/>
+            <circle cx="75" cy="75" r="51" stroke="#fff9" stroke-width="5" pathLength="360" stroke-dasharray="1.6 11.7" stroke-linecap="butt"/>
+          </g>
+          <path d="M60 121q4 3 8 0t8 0 8 0 8 0m-32 6q4 3 8 0t8 0 8 0 8 0" stroke="#61e1e6" stroke-width="2.75"/>
+        </svg>
+        <div><strong id="speed">12</strong><h2>km/h</h2></div>
+      </div>
+      <aside id="notice" role="status"></aside>
+      <section id="result" class="glass" hidden aria-live="polite">
+        <h1></h1><p></p><button type="button">Race again <svg><use href="#reset"/></svg></button>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
