@@ -8,6 +8,9 @@ import { makeForest } from './forest.js'
 import { makeRider } from './rider.js'
 import { makeAtmosphere } from './atmosphere.js'
 import { createSoundscape } from './sound.js'
+import { makeWildlife } from './wildlife.js'
+import { makeExpedition } from './expedition.js'
+import { makeRiverLife } from './riverlife.js'
 
 const select = name => document.querySelector(name)
 const canvas = select('#world')
@@ -27,6 +30,9 @@ const forest = makeForest(scene,clock)
 const course = makeCourse(scene)
 const rider = makeRider(scene)
 const atmosphere = makeAtmosphere(scene)
+const wildlife = makeWildlife(scene)
+const expedition = makeExpedition(scene)
+const riverLife = makeRiverLife(scene)
 let ride = startRide()
 let ended = 0
 let cameraLean = 0
@@ -133,6 +139,9 @@ function update(delta) {
   course(ride,clock.value)
   rider(ride,clock.value)
   atmosphere(ride.distance,clock.value)
+  wildlife(ride.distance,clock.value,camera.aspect)
+  expedition(ride,clock.value)
+  riverLife(ride.distance,clock.value)
   audio?.update(ride.distance)
   renderer.render(scene,camera)
 }

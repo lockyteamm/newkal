@@ -18,9 +18,9 @@ function makeHead(parent) {
     oval(head, 0xffa159, side * .35, -.12, -.01, .094, .13, .085)
     box(head, belt, side * .395, -.035, .054, .04, .27, .09).rotation.x = .27
   }
-  oval(head, 0xb75809, 0, .022, .012, .501, .108, .5)
-  oval(head, 0xff9410, 0, .056, .012, .508, .104, .511)
-  oval(head, 0xffba0b, 0, .15, .012, .458, .38, .464)
+  oval(head, 0xb75809, 0, .022, .012, .501, .108, .5, true)
+  oval(head, 0xff9410, 0, .056, .012, .508, .104, .511, true)
+  oval(head, 0xffba0b, 0, .15, .012, .458, .38, .464, true)
   for (const side of [-1, 1]) {
     const stripe = []
     for (let index = 0; index <= 20; index++) {

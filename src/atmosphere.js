@@ -129,9 +129,10 @@ function flock(scene) {
   return (travel,time) => {
     birds.forEach(({bird,wings},index) => {
       const flight = time + index*1.21
-      const lateral = -5.6*Math.cos(flight*.49)-1.42
+      const lateral = -(5.4+index*.53)*Math.cos(flight*(.46+index*.047))-.77
       const depth = travel + 10.8 + index*4.8 + Math.sin(time*.81)*3.6
-      bird.position.set(lateral, height(depth) + 1.78 + Math.sin(flight*1.02)*1.37 + .122*Math.sin(flight*7),-depth)
+      const lift = 4*THREE.MathUtils.smoothstep(depth,204,224)
+      bird.position.set(lateral, height(depth) + 2.04 + Math.sin(flight*1.02)*1.24 + .122*Math.sin(flight*7)+lift,-depth)
       bird.rotation.set(.15,-.53*Math.sin(flight*.49),-.28*Math.cos(flight*.49))
       bird.visible = depth<232
       wings[0].rotation.z = -.27-.65*Math.sin(flight*7)
@@ -140,7 +141,70 @@ function flock(scene) {
   }
 }
 
+function butterflies(scene) {
+  const wingPattern = paint(128,ctx=>{
+    const edge = new Path2D('M1 69 Q28 13 100 6 Q132 7 119 33 Q118 63 78 69 Q111 102 72 119 Q35 134 1 69Z')
+    ctx.fillStyle = '#0a1230'
+    ctx.fill(edge)
+    ctx.clip(edge)
+    const color = ctx.createLinearGradient(8,82,108,29)
+    color.addColorStop(0,'#304088')
+    color.addColorStop(.59,'#19caff')
+    color.addColorStop(1,'#c0fdff')
+    ctx.fillStyle=color
+    ctx.fill(new Path2D('M5 71 Q41 24 96 19 Q108 36 87 51 L43 64 Q80 68 71 93 Q59 117 29 97Z'))
+    for (let index=0;index<6;index++) {
+      ctx.strokeStyle='#162967'
+      ctx.lineWidth=2
+      ctx.beginPath()
+      ctx.moveTo(4,71)
+      ctx.lineTo(111-index*7,14+index*21)
+      ctx.stroke()
+      ctx.fillStyle=index%2 ? '#fff9cf' : '#e8faff'
+      ctx.beginPath()
+      ctx.arc(110-index*8,22+index*17,3.4,0,Math.PI*2)
+      ctx.fill()
+    }
+  })
+  const geometry = new THREE.PlaneGeometry(1,1).translate(.5,0,0)
+  const material = new THREE.MeshBasicMaterial({map:wingPattern,alphaTest:.3,side:THREE.DoubleSide})
+  const count = 36
+  const wings = new THREE.InstancedMesh(geometry,material,count*2)
+  wings.frustumCulled=false
+  scene.add(wings)
+  const transform = new THREE.Object3D()
+  const flight = new THREE.Object3D()
+  const seeds = Array.from({length:count},(_,index)=>({
+    side:index%2 ? 1 : -1,
+    horizontal:random(3.66,6.83),
+    level:random(-4.26,.62),
+    source:random(0,39),
+    size:random(.091,.264),
+    speed:random(10,16),
+  }))
+  return (travel,time)=>{
+    seeds.forEach(({side,horizontal,level,source,size,speed},index)=>{
+      const depth = travel+(source-travel%39+39)%39-6
+      const flutter = Math.sin(time*speed+source)
+      const approach = 1-THREE.MathUtils.smoothstep(depth-travel,0,9)
+      const scale = size*(1-THREE.MathUtils.smoothstep(depth-travel,22,33))
+      flight.position.set(side*(horizontal+Math.sin(time*1.81+index)*.632+approach),height(depth)+level+.52*Math.cos(time*2.3+index)+approach*1.6,-depth)
+      flight.rotation.set(.35*Math.cos(time+source),.28*Math.cos(time*2+index),.5*Math.sin(time*1.51+index))
+      flight.updateMatrix()
+      for (let wing=0;wing<2;wing++) {
+        const direction = wing ? -1 : 1
+        transform.rotation.y = (wing ? Math.PI : 0)+direction*(.25+flutter*.973)
+        transform.scale.setScalar(scale)
+        transform.updateMatrix()
+        transform.matrix.premultiply(flight.matrix)
+        wings.setMatrixAt(index*2+wing,transform.matrix)
+      }
+    })
+    wings.instanceMatrix.needsUpdate = true
+  }
+}
+
 export function makeAtmosphere(scene) {
-  const layers = [lightShafts(scene),mist(scene),driftingLeaves(scene),flock(scene)]
+  const layers = [lightShafts(scene),mist(scene),driftingLeaves(scene),flock(scene),butterflies(scene)]
   return (travel,time) => layers.forEach(layer=>layer(travel,time))
 }

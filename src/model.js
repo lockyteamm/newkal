@@ -1,4 +1,4 @@
-/** Shared modeling primitives for the rider, equipment and landing deck. */
+/** Shared modeling primitives for the rider and valley residents. bake batches rigid parts into one colored mesh. */
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -30,9 +30,12 @@ export function mesh(parent, geometry, color, x = 0, y = 0, z = 0) {
 }
 
 const sphere = new THREE.SphereGeometry(1, 24, 16)
-const detail = new THREE.SphereGeometry(1, 10, 7)
-export function oval(parent, color, x, y, z, width, height, depth) {
-  const object = mesh(parent, width < .32 ? detail : sphere, color, x, y, z)
+const detail = new THREE.SphereGeometry(1, 12, 8)
+const accent = new THREE.SphereGeometry(1, 8, 5)
+export function oval(parent, color, x, y, z, width, height, depth, smooth = false) {
+  const size = Math.max(width,height,depth)
+  const geometry = smooth || size >= .7 ? sphere : size < .28 ? accent : detail
+  const object = mesh(parent, geometry, color, x, y, z)
   object.scale.set(width, height, depth)
   return object
 }
@@ -55,12 +58,14 @@ export function tube(parent, color, points, radius, segments = 16, sides = 6) {
   return mesh(parent, new THREE.TubeGeometry(path, segments, radius, sides), color)
 }
 
+const bakedMaterial = new THREE.MeshPhongMaterial({vertexColors: true, shininess: 19, specular: 0x151210})
 export function bake(parent) {
   const parts = []
   for (const child of [...parent.children]) {
     if (!child.isMesh) continue
     child.updateMatrix()
-    const part = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone()
+    const part = child.geometry.clone()
+    if (!part.index) part.setIndex(Array.from({length:part.attributes.position.count},(_,index)=>index))
     part.applyMatrix4(child.matrix)
     part.deleteAttribute('uv')
     const colors = new Float32Array(part.attributes.position.count * 3)
@@ -69,7 +74,7 @@ export function bake(parent) {
     parent.remove(child)
     parts.push(part)
   }
-  parent.add(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshPhongMaterial({vertexColors: true, shininess: 19, specular: 0x151210})))
+  parent.add(new THREE.Mesh(mergeGeometries(parts),bakedMaterial))
 }
 
 export function paint(size, draw) {

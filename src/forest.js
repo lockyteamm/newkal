@@ -31,11 +31,11 @@ function plantBatch(parent, material) {
       const offset = positions.length / 3
       const cos = Math.cos(angle), sin = Math.sin(angle)
       const flip = random() < .5
+      const sun = .64 + .34 * Math.cos(distance*.36 + horizontal*.45)
       for (const [across, up] of [[0,0],[1,0],[1,1],[0,1]]) {
         const lateral = width * (across - .5)
         const rise = size * (up - .5)
         positions.push(horizontal + lateral*cos + rise*sin, vertical + rise*cos - lateral*sin, -distance + rise * tilt)
-      const sun = .64 + .34 * Math.cos(distance*.36 + horizontal*.45)
         const shade = light * (.52 + up*.65) * (.65+sun*.55)
         colors.push(shade*(.72+.35*sun),shade,shade*(1.3-sun*.3))
         uvs.push((kind%4 + (flip ? 1-across : across))*.25,(3-Math.floor(kind/4)+up)*.25)
@@ -166,7 +166,7 @@ function canopyArch(parent,plant,distance) {
   const level = height(distance)
   for(const side of [-1,1]) {
     const depth = -distance+side*2
-    tube(parent,0x422f22,[[side*12,level-16,depth],[side*9,level+1,depth],[side*5,level+5,depth+1],[side*2,level+8,depth+2]],1,14,9)
+    tube(parent,0x422f22,[[side*12,level-16,depth],[side*9,level+1,depth],[side*5,level+5,depth+1],[side*2,level+8,depth-1]],1,14,9)
     for(let index=0;index<7;index++) {
       const axis = (index+1)*1.43*side
       const vertical = level+7.9-index*.46
