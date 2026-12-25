@@ -1,4 +1,4 @@
-/** Animated checkpoint lighting and motor spray for the race renderer. */
+/** effects animates a circling flock, the active gate and motor spray for the race renderer. */
 import * as THREE from 'three'
 import { archPoint } from './canal.js'
 import { center, finish, gates, maxSpeed } from './race.js'
@@ -15,6 +15,42 @@ function sparkleTexture() {
   brush.fillStyle = fade
   brush.fillRect(0,0,32,32)
   return new THREE.CanvasTexture(canvas)
+}
+
+function gulls(scene) {
+  const feather = new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true})
+  const plumage = new Model(), wing = new Model()
+  plumage.oval(0,0,0,.105,.09,.283,0xfffbeb)
+  plumage.oval(0,.075,.238,.085,.087,.106,0xfffaf2)
+  plumage.tube([0,.055,.305],[0,.045,.43],.037,0xffb121,5,.002)
+  plumage.face(0xe2e5ed,[0,0,-.1],[-.135,.014,-.43],[.135,.014,-.43])
+  wing.face(0xfdfbf0,[0,0,-.135],[0,0,.156],[.425,.166,.12],[.438,.153,-.061])
+  wing.face(0xf1f2f5,[.438,.153,-.061],[.425,.166,.12],[.733,.064,-.066],[.693,.052,-.178])
+  wing.face(0x293857,[.733,.064,-.066],[.693,.052,-.178],[.937,-.053,-.292])
+  const bird = plumage.mesh(feather), feathering = wing.mesh(feather)
+  for (const side of sides) {
+    const arm = feathering.clone()
+    arm.scale.x = side
+    bird.add(arm)
+  }
+  const flock = Array.from({length:6}, () => bird.clone())
+  scene.add(...flock)
+  return (distance,clock) => {
+    flock.forEach((gull,index) => {
+      const arc = clock*(.43+.027*index) + index*1.48+.53
+      const ahead = THREE.MathUtils.euclideanModulo(14+index*9.6+clock*1.4-distance,58)
+      const along = distance+ahead
+      const reach = Math.sin(arc)*5.96
+      const gap = Math.min(...gates.map(at => Math.abs(at-along)))
+      const climb = 1-THREE.MathUtils.smoothstep(gap,3,12)
+      const height = 6.67+index*.32+Math.sin(arc*1.52)*.61
+      gull.position.set(center(along)+reach,height+3.42*climb,-along)
+      gull.rotation.y = Math.atan2(Math.cos(arc)*2.85,-1.4)
+      gull.rotation.z = .22*Math.sin(arc)
+      gull.scale.setScalar(Math.min(1,(58-ahead)*.35,ahead*.25))
+      for (const arm of gull.children) arm.rotation.z = arm.scale.x*(.07+Math.cos(7.3*clock+index)*.51)
+    })
+  }
 }
 
 function beacon() {
@@ -44,6 +80,7 @@ function beacon() {
 }
 
 export function effects(scene, boat) {
+  const fly = gulls(scene)
   const { gate, arrows, edge } = beacon()
   scene.add(gate)
   const rng = random(763)
@@ -61,6 +98,7 @@ export function effects(scene, boat) {
   spray.frustumCulled = false
   boat.add(spray)
   return (race, clock) => {
+    fly(race.distance,clock)
     const target = gates[race.count] ?? finish
     gate.position.set(center(target),0,-target)
     gate.visible = target-race.distance < 95 && race.distance < finish

@@ -1,4 +1,4 @@
-/** Indexed, flat-shaded mesh builder for the canal, landmarks and moving craft. */
+/** Model batches the canal's flat masonry, curved surfaces and sculpted profiles into indexed meshes. */
 import * as THREE from 'three'
 
 export const tau = Math.PI * 2
@@ -17,12 +17,12 @@ export function shade(color, light) {
 
 const up = new THREE.Vector3(0, 1, 0)
 const across = new THREE.Vector3(1, 0, 0)
-const normal = new THREE.Vector3(), edge = new THREE.Vector3()
+const bend = (value, power) => Math.sign(value) * Math.abs(value) ** power
+const vertex = new THREE.Vector3()
 
 export class Model {
   positions = []
   colors = []
-  normals = []
   indices = []
   transform = new THREE.Matrix4()
 
@@ -33,18 +33,39 @@ export class Model {
     this.transform = previous
   }
 
+  vertex(point, tint) {
+    vertex.fromArray(point).applyMatrix4(this.transform)
+    this.positions.push(vertex.x, vertex.y, vertex.z)
+    this.colors.push(tint >> 16, tint >> 8 & 255, tint & 255)
+  }
+
   face(color, ...points) {
     const start = this.positions.length / 3
-    const vertices = points.map(point => new THREE.Vector3(...point).applyMatrix4(this.transform))
-    normal.subVectors(vertices[1], vertices[0]).cross(edge.subVectors(vertices[2], vertices[0])).normalize()
-    for (let index = 0; index < vertices.length; index++) {
-      const vertex = vertices[index]
-      this.positions.push(vertex.x, vertex.y, vertex.z)
-      this.normals.push(normal.x, normal.y, normal.z)
-      const tint = Array.isArray(color) ? color[index] : color
-      this.colors.push(tint >> 16, tint >> 8 & 255, tint & 255)
+    for (let index = 0; index < points.length; index++) {
+      this.vertex(points[index], Array.isArray(color) ? color[index] : color)
       if (index > 1) this.indices.push(start, start + index - 1, start + index)
     }
+  }
+
+  surface(color, columns, rows, point, closed = false, poles = false) {
+    const stride = closed ? columns : columns + 1
+    for (let row = 0; row <= rows; row++) {
+      const start = this.positions.length / 3
+      for (let col = 0; col < stride; col++) {
+        this.vertex(point(col/columns, row/rows, row), typeof color === 'function' ? color(col,row) : color)
+        if (!row || col >= columns) continue
+        const left = start + col, right = start + (col+1)%stride
+        if (!poles || row < rows) this.indices.push(left-stride, left, right)
+        if (!poles || row > 1) this.indices.push(left-stride, right, right-stride)
+      }
+    }
+  }
+
+  loft(x, y, z, profile, color, segments = 12, power = 1) {
+    this.surface(color,segments,profile.length-1,(around, height, row) => {
+      const [rise, width, depth, along = 0, across = 0] = profile[row]
+      return [x+across+width*bend(Math.cos(around*tau),power),y+rise,z+along+depth*bend(Math.sin(around*tau),power)]
+    },true)
   }
 
   panel(x, y, z, width, height, color) {
@@ -82,28 +103,21 @@ export class Model {
     this.face(color, ...tip)
   }
 
-  oval(x, y, z, width, height, depth, color, segments = 8, rows = 5) {
-    const point = (col, row) => {
-      const angle = col * tau / segments, lat = (row / rows - 0.5) * Math.PI
-      return [x + width * Math.cos(angle) * Math.cos(lat), y + height * Math.sin(lat), z + depth * Math.sin(angle) * Math.cos(lat)]
-    }
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < segments; col++) {
-        const bottom = point(col, row), top = point(col, row + 1)
-        const right = point(col + 1, row), corner = point(col + 1, row + 1)
-        if (!row) this.face(color, bottom, top, corner)
-        else if (row === rows - 1) this.face(color, bottom, top, right)
-        else this.face(color, bottom, top, corner, right)
-      }
-    }
+  oval(x, y, z, width, height, depth, color, segments = 8, rows = 5, power = 1) {
+    this.surface(color,segments,rows,(around, rise) => {
+      const lat = (rise - .5)*Math.PI
+      const radius = Math.cos(lat)**power
+      return [x + width * bend(Math.cos(around*tau),power)*radius,
+        y + height * bend(Math.sin(lat),power),z + depth * bend(Math.sin(around*tau),power)*radius]
+    },true,true)
   }
 
   mesh(material) {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3))
     geometry.setAttribute('color', new THREE.Uint8BufferAttribute(this.colors, 3, true))
     geometry.setIndex(this.indices)
+    geometry.computeVertexNormals()
     return new THREE.Mesh(geometry, material)
   }
 }

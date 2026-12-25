@@ -19,19 +19,20 @@ export function flowers(model, rng, width) {
 }
 
 function balcony(model, rng, width) {
-  model.box(0, -.14, .38, width + .23, .18, .94, stone)
-  model.box(0, -.26, .32, width + .07, .09, .84, 0xdbb799)
+  model.loft(0,0,.36,[[-.33,width*.42,.323],[-.201,width*.5+.035,.477],[-.167,width*.5+.136,.56],
+    [-.069,width*.5+.136,.56],[-.045,width*.5+.084,.50],[-.045,0,0]],stone,14,.57)
   for (const side of sides) {
-    model.box(side * width * .36, -.4, .21, .19, .28, .42, stone)
+    model.oval(side * width * .36, -.353, .181, .117, .22, .203, 0xffd1a2,8,4,.52)
     model.box(side * width / 2, .77, .4, .061, .062, .8, iron)
     model.box(side * width / 2, .36, .78, .07, .85, .07, iron)
   }
-  for (let left = .16; left < width; left += .16) {
-    model.panel(left - width * .5, .36, .78, .034, .78, iron)
-    model.panel(left - width * .5, .4, .79, .072, .09, iron)
+  for (let left = .14; left < width; left += .157) {
+    const across = left - width * .5
+    model.surface(iron,1,4,(edge,rise) => [across+edge*.035,rise*.78,.769+.143*Math.sin(Math.PI*rise)])
+    model.oval(across, .4, .918, .042, .069, .032, 0xc1864e,4,2)
   }
   for (const height of [.07, .65, .77]) model.box(0, height, .78, width, .05, .06, iron)
-  if (rng() > .18) model.at(0, .52, .88, 0, () => flowers(model, rng, width * .75))
+  if (rng() > .18) model.at(0, .52, .982, 0, () => flowers(model, rng, width * .75))
 }
 
 function arcade(model, width, height, frame, interior) {
@@ -82,15 +83,14 @@ function awning(model, width, paint) {
   const count = Math.ceil(width / .33)
   const step = width / count
   for (let col = 0; col < count; col++) {
-    const left = col * step - width / 2, right = left + step
+    const left = col * step - width / 2
     const tint = col % 2 ? 0xfff5d4 : paint
-    model.face(tint, [left, 0, 0], [left, -.52, 1.26], [right, -.52, 1.26], [right, 0, 0])
-    model.face(tint, [left, -.52, 1.26], [left, -.7, 1.26], [left+.08, -.78, 1.26],
-      [right-.08, -.78, 1.26], [right, -.7, 1.26], [right, -.52, 1.26])
+    model.surface(tint,1,5,(across,drop) => [left+across*step,-.52*drop*drop,1.26*Math.sin(drop*1.57)])
+    model.surface(tint,5,1,(across,drop) => [left+across*step,-.52-(.13+.121*Math.sin(across*Math.PI))*drop,1.26])
   }
   for (const side of sides) {
     const left = side * width / 2
-    model.face(paint, [left, 0, 0], [left, -.52, 1.26], [left, -.52, 0])
+    model.surface(paint,5,1,(drop,rise) => [left,-.52*(1-rise+drop*drop*rise),1.26*Math.sin(drop*1.57)])
     model.tube([left,-1.35,.04],[left,-.55,1.25], .026, iron, 4)
   }
 }
@@ -172,16 +172,31 @@ function facade(model, rng, width, index, side, distant) {
 }
 
 function garden(model, rng) {
-  model.tube([0, 0, 0], [0, .68, 0], .26, 0xcc5830, 9, .4)
-  model.tube([0, .54, 0], [0, .69, 0], .43, 0xff9351, 9)
-  model.tube([0, .7, 0], [.08, 1.96, 0], .083, 0x623f24, 6)
-  for (let branch = 0; branch < 17; branch++) {
-    const angle = branch*2.4, offset = Math.sqrt(rng())*.51
+  model.loft(0,0,0,[[0,.25,.25],[.07,.283,.283],[.126,.266,.266],[.36,.374,.374],[.468,.392,.392],
+    [.62,.324,.324],[.653,.392,.392],[.734,.383,.383],[.739,.305,.305]],0xdf6831,14)
+  model.oval(0,.7,0,.35,.049,.35,0x562b18,12,4)
+  model.loft(0,0,0,[[.72,.092,.078],[1.12,.069,.066,.029,-.032],[1.46,.062,.065,-.047,.049],
+    [1.882,.041,.034,0,.069]],0x763a23,7)
+  const crown = 2.19+rng()*.54
+  for (let branch = 0; branch < 12; branch++) {
+    const angle = branch*2.4, offset = Math.sqrt(rng())*.567
     const left = offset*Math.cos(angle), deep = offset*Math.sin(angle)
-    const top = 2.1+(.5-offset)*1.22+rng()*.48
-    const green = branch%3 ? 0x579630 : 0x87ac26
-    model.oval(left,top,deep,.386,.46,.35,shade(green,rng()*.4+.71),6,3)
-    if (branch % 2) model.oval(left*1.55,top-.12,deep*1.64,.098,.11,.094,0xffa823,5,3)
+    const top = crown+(.5-offset)*1.22+rng()*.22
+    const green = branch%3 ? 0x4a9627 : 0x71b52e
+    if (branch%3===0) model.tube([0,1.31,0],[left,top,deep],.044,0x703527,5,.022)
+    model.oval(left,top,deep,.449,.444,.462,shade(green,rng()*.36+.67),8,5)
+    for (let sprig = 0; sprig < 14; sprig++) {
+      const azimuth = sprig*2.4, tilt = (rng()-.5)*2.54
+      const base = [left+Math.cos(azimuth)*.36*Math.cos(tilt),top+Math.sin(tilt)*.366,deep+Math.sin(azimuth)*.36*Math.cos(tilt)]
+      const tip = [base[0]+.226*Math.cos(azimuth),base[1]+.24*Math.sin(tilt+.27),base[2]+.226*Math.sin(azimuth)]
+      const tint = shade(green,.978+rng()*.47)
+      for (const side of sides) {
+        const mid = [(base[0]+tip[0])*.5+Math.sin(azimuth)*side*.088,(base[1]+tip[1])*.5-.063,
+          (base[2]+tip[2])*.5-Math.cos(azimuth)*side*.088]
+        model.face([shade(tint,.8),tint,shade(tint,1.09)],base,mid,tip)
+      }
+    }
+    if (branch%2 === 0) model.oval(left*1.61,top-.24,deep+.298,.119,.123,.112,0xff9519,9,6)
   }
 }
 

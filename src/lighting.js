@@ -1,7 +1,8 @@
-/** Canal renderer: daylight materials, cached sun depth and a mirrored water view. */
+/** daylight provides city, passenger and boat materials and renders shadows, reflections and sun glow. */
 import * as THREE from 'three'
 import { random } from './geometry.js'
 import { center, maxSpeed } from './race.js'
+import { sunlit } from './sun.js'
 
 const shadows = `
   uniform sampler2DShadow sunDepth;
@@ -15,11 +16,29 @@ const shadows = `
 
 const surfaceVertex = `
   attribute vec3 color;
+  #ifdef CITIZEN
+    attribute float joint;
+    uniform float clock;
+  #endif
   varying vec3 paint, world, facing, localPoint;
   void main() {
     paint = color;
     localPoint = position;
-    world = (modelMatrix * vec4(position,1.)).xyz;
+    #ifdef CITIZEN
+      float phase = modelMatrix[3].x * .47;
+      float stride = sin(6.2*clock+phase);
+      if (abs(joint)==1.) {
+        float swing = stride*joint;
+        localPoint.z += swing * (.85-position.y)*.36;
+        localPoint.y += .082 * max(0.,cos(clock*6.2+phase)*joint) * (.85-position.y);
+      } else if (joint==3.) {
+        localPoint.x += sin(clock*5.+phase*3.) * max(0.,position.y-1.41)*.6;
+      } else if (abs(joint)==2.) {
+        localPoint.z -= stride * joint * (1.24-position.y)*.254;
+      }
+      localPoint.y += .012 * sin(clock*2.9+phase)*position.y;
+    #endif
+    world = (modelMatrix * vec4(localPoint,1.)).xyz;
     facing = mat3(modelMatrix) * normal;
     gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
   }
@@ -33,36 +52,42 @@ const surfaceFragment = `
   void main() {
     vec3 view = cameraPosition - world;
     float dist = length(view);
-    vec3 normal = gl_FrontFacing ? facing : -facing;
+    vec3 normal = normalize(gl_FrontFacing ? facing : -facing);
     float sun = max(0., dot(normal, sunlight));
-    float lit = shadowAt(world + normal*.027);
-    vec3 ambient = vec3(.67,.69,.795) + .127*normal.y;
-    vec3 light = ambient + vec3(.51,.43,.255) * lit * pow(sun,.67);
-    vec3 color = paint * light + vec3(.027,.032,.056) * (1. - sun*lit);
+    float lit = shadowAt(world + normal*.042);
+    vec3 ambient = vec3(.636,.662,.803) + .133*normal.y;
+    vec3 light = ambient + vec3(.549,.452,.247) * lit * pow(sun,.67);
+    vec3 color = paint * light + vec3(.038,.039,.078) * (1. - sun*lit);
+    float rim = pow(1.-clamp(dot(normal,view/dist),0.,1.),3.);
+    color += vec3(.124,.083,.028)*rim*lit;
     #ifdef BOAT
       vec3 halfway = normalize(sunlight + view/dist);
-      color += .32 * pow(max(dot(halfway, normal), 0.), 40.) * lit;
-      color += .08 * pow(1. - max(0.,dot(view/dist, normal)), 3.);
+      color += .35 * pow(max(dot(halfway, normal), 0.), 53.) * lit;
+      color += rim * vec3(.132,.21,.28);
       if (paint.r > paint.g*1.65 && paint.b < .27) {
         vec2 plank = vec2(localPoint.x,localPoint.z+localPoint.y);
         plank.x += .004*sin(plank.y*6.);
         float streak = texture2D(grain,plank*vec2(.64,.029)).r;
-        color *= .88 + .18*streak;
+        color *= .87 + .18*streak;
+        color += vec3(.142,.102,.091) * pow(max(0.,dot(halfway,normal)),6.);
       }
       float shadow = length((localPoint.xz-vec2(.03,.47))*vec2(.93,1.76));
       color *= .82+.18*smoothstep(.68,1.35,shadow+max(0.,localPoint.y-.93)*4.);
+      color *= 1.-.137*smoothstep(.68,.94,paint.b);
     #else
       vec2 st = vec2(world.x + world.z, world.y + world.z*.27);
       float noise = texture2D(grain, st*.64).r + texture2D(grain, st*.026).g + texture2D(grain, st*.005).b;
-      color += (noise - 1.5) * .062;
+      color += (noise - 1.5) * .053;
       color *= .885+.115*smoothstep(0.,5.2,world.y);
       color += vec3(.064,.008,.0) * max(.0,normal.x) * smoothstep(2.,9.,world.y);
       color *= .66 + .34*smoothstep(-.1, 1.25, world.y + noise*.12);
       color += vec3(.00,.08,.09)*max(0.,1.-world.y*.4);
     #endif
-    float haze = 1. - exp(-.000071 * dist * dist);
-    vec3 graded = mix(vec3(dot(color,vec3(.30,.59,.11))),color,1.09);
-    gl_FragColor = vec4(mix(graded, vec3(.83,.93,1.), haze), 1.);
+    float haze = 1. - exp(-.000079 * dist * dist);
+    vec3 graded = mix(vec3(dot(color,vec3(.30,.59,.11))),color,1.155);
+    graded = (graded-.47)*1.046+.47;
+    graded -= .164 * smoothstep(.76,1.35,graded);
+    gl_FragColor = vec4(mix(graded, vec3(.813,.927,1.), haze), 1.);
   }
 `
 
@@ -72,7 +97,7 @@ const skyFragment = `
   void main() {
     vec3 dir = normalize(ray);
     float height = max(dir.y, .01);
-    vec3 sky = mix(vec3(.81,.94,1.),vec3(.043,.605,.988), 1. - exp(-height*5.8));
+    vec3 sky = mix(vec3(.977,.978,.944),vec3(.01,.58,1.), 1. - exp(-height*6.4));
     vec2 st = dir.xz / (height+.14) * .018;
     float cloud = .62*texture2D(grain, st).r + .25*texture2D(grain, st*2.45).g + .13*texture2D(grain, st*6.).b;
     float cover = smoothstep(.54,.685,cloud)*smoothstep(.01,.16,height);
@@ -104,12 +129,14 @@ const waterFragment = `
     vec3 image = texture2D(mirror, clamp(uv+distortion, .002, .998)).rgb;
     float sun = shadowAt(world);
     float ripple = .5 + waves.y;
-    vec3 blue = mix(vec3(.018,.28,.39),vec3(.015,.702,.733), .17 + .69*sun + .35*waves.x);
+    vec3 blue = mix(vec3(.01,.197,.372),vec3(.00,.755,.796), .203 + .68*sun + .32*waves.x);
     float reflectance = clamp(.16 + .65*pow(1. - view.y, 3.) + .18*waves.y,.05,.9);
     vec3 color = mix(blue,image,reflectance);
     color += max(0., ripple-.80) * vec3(.25,.41,.36);
-    float sparkle = smoothstep(.58,.755,waves.y + .4*waves.x);
-    color += sparkle*(.4 + .7*sun);
+    float sparkle = smoothstep(.53,.68,waves.y + .4*waves.x);
+    color += sparkle*(.46 + .85*sun);
+    float path = 1.-smoothstep(.0,.33,abs(view.x-.233+waves.x*.31));
+    color += path * (vec3(.38,.217,.066)*ripple*ripple + vec3(1.,.92,.5)*sparkle);
     float hull = length(local * vec2(.73,.38));
     color *= .43 + .57*smoothstep(.75,1.23,hull + waves.x*.11);
     float aft = max(-1.5, local.y);
@@ -142,6 +169,7 @@ function noiseTexture() {
 }
 
 export function daylight(renderer, scene, camera) {
+  const finish = sunlit(renderer,scene,camera)
   const sun = new THREE.OrthographicCamera(-45, 45, 38, -38, 1, 145)
   const depth = new THREE.DepthTexture(2048, 2048)
   depth.compareFunction = THREE.LessEqualCompare
@@ -164,6 +192,8 @@ export function daylight(renderer, scene, camera) {
     vertexShader: surfaceVertex, fragmentShader: surfaceFragment })
   const wood = new THREE.ShaderMaterial({ uniforms, defines: { BOAT: 1 }, side: THREE.DoubleSide,
     vertexShader: surfaceVertex, fragmentShader: surfaceFragment })
+  const people = new THREE.ShaderMaterial({uniforms,defines:{CITIZEN:1},side:THREE.DoubleSide,
+    vertexShader:surfaceVertex,fragmentShader:surfaceFragment})
   const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, uniforms, depthWrite: false, fragmentShader: skyFragment,
     vertexShader: `varying vec3 ray;
@@ -199,8 +229,14 @@ export function daylight(renderer, scene, camera) {
     lastDistance = distance
   }
 
-  let previousMirror = -Infinity
+  let previousMirror = -Infinity, lastFrame = 0, slowFrames = 0, compact = false
   function render(race, boat, clock) {
+    const interval = clock-lastFrame
+    lastFrame = clock
+    if (!compact) {
+      slowFrames = interval > .041 ? slowFrames+1 : Math.max(0,slowFrames-1)
+      compact = slowFrames >= 9
+    }
     water.position.z = -race.distance - 60
     uniforms.clock.value = clock
     uniforms.power.value = race.result ? 0 : race.speed / maxSpeed
@@ -223,7 +259,8 @@ export function daylight(renderer, scene, camera) {
       sky.visible = true
     }
 
-    if (clock - previousMirror > .032 || mirror.aspect !== camera.aspect || !race.distance) {
+    const mirrorDelay = compact ? Math.min(.15,interval*1.44) : .032
+    if (clock - previousMirror > mirrorDelay || mirror.aspect !== camera.aspect || !race.distance) {
       reflection.setSize(Math.floor(renderer.domElement.width * .41), Math.floor(renderer.domElement.height * .41))
       mirror.copy(camera)
       mirror.far = 105
@@ -237,9 +274,8 @@ export function daylight(renderer, scene, camera) {
       renderer.render(scene, mirror)
       previousMirror = clock
     }
-    renderer.setRenderTarget(null)
     water.visible = boat.visible = true
-    renderer.render(scene, camera)
+    finish(race.distance,clock,compact)
   }
-  return { render, walls, wood }
+  return { render, walls, wood, people }
 }

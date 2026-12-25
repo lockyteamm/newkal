@@ -41,7 +41,7 @@ export class Race {
   }
 
   reset() {
-    this.distance = this.lateral = this.turn = this.velocity = this.count = this.bump = 0
+    this.distance = this.lateral = this.rudder = this.turn = this.velocity = this.count = this.bump = 0
     this.speed = 3.4
     this.remaining = duration
     this.cruising = false
@@ -62,8 +62,12 @@ export class Race {
     this.cruising ||= input.throttle
     const target = input.brake ? 0 : input.throttle ? maxSpeed : this.cruising ? 11 : 2.4
     this.speed = damp(this.speed, target, input.brake ? 2.6 : 1.15, dt)
-    this.turn = damp(this.turn, steer, 8, dt)
-    this.velocity = damp(this.velocity, steer * (5.8 + this.speed * 0.46), 6, dt)
+    const easing = steer * this.rudder < 0 ? 6.6 : steer ? 3.5 : 8.6
+    this.rudder = damp(this.rudder, steer, easing, dt)
+    const helm = this.rudder * (.61 + .39 * Math.abs(this.rudder))
+    const travel = 4.1 + this.speed * .49
+    this.velocity = damp(this.velocity, helm * travel, steer ? 11 : 13, dt)
+    this.turn = damp(this.turn, this.velocity / travel, 8, dt)
     this.bump = damp(this.bump, 0, 4, dt)
     const forward = this.speed * dt * (1 - 0.15 * Math.abs(this.turn))
     let next = this.distance + forward
@@ -83,11 +87,11 @@ export class Race {
     const limit = inArch ? 4.45 : bankLimit(next, side)
     if (Math.abs(offset) > limit) {
       this.lateral = center(next) + side * limit
-      if (this.velocity * side > 1 || this.speed > 6) {
-        this.bump = 1
-        this.speed *= 0.55
-        this.velocity = -side * 3
-      } else this.velocity = 0
+      const impact = Math.max(0, this.velocity * side)
+      if (impact > 2.5) this.bump = Math.min(1, impact / 10)
+      this.speed = damp(this.speed, Math.min(4, this.speed), 6, dt)
+      this.velocity -= side * impact
+      if (this.rudder * side > 0) this.rudder *= Math.exp(-10 * dt)
     }
     if (next >= finish) {
       this.result = 'Dock reached'

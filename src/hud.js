@@ -1,4 +1,4 @@
-/** Browser controls, engine audio and race instrumentation used by the animation loop. */
+/** instruments supplies the game loop with controls, engine audio and a HUD, advancing physics at input edges. */
 import { center, duration, gates, maxSpeed } from './race.js'
 
 const keys = {
@@ -39,7 +39,7 @@ function sounds() {
   }
 }
 
-export function instruments(race, restart) {
+export function instruments(race, restart, advance) {
   const input = {left:false,right:false,throttle:false,brake:false}
   const held = new Map()
   const controls = [...document.querySelectorAll('[data-action]')]
@@ -48,7 +48,8 @@ export function instruments(race, restart) {
   let sound, enabled = false, lastCount = 0, cleared = 0
   select('#total').textContent = gates.length
 
-  function sync() {
+  function sync(event) {
+    if (event) advance(event.timeStamp)
     const actions = new Set(held.values())
     for (const key in input) input[key] = actions.has(key)
     for (const control of controls) control.classList.toggle('held',input[control.dataset.action])
@@ -75,10 +76,10 @@ export function instruments(race, restart) {
     if (!(event.code in keys)) return
     event.preventDefault()
     held.set(event.code,keys[event.code])
-    sync()
+    sync(event)
   })
   addEventListener('keyup', event => {
-    if (held.delete(event.code)) sync()
+    if (held.delete(event.code)) sync(event)
   })
   addEventListener('blur', () => {
     held.clear()
@@ -93,11 +94,11 @@ export function instruments(race, restart) {
     button.onpointerdown = event => {
       button.setPointerCapture(event.pointerId)
       held.set(event.pointerId,button.dataset.action)
-      sync()
+      sync(event)
     }
     button.onlostpointercapture = event => {
       held.delete(event.pointerId)
-      sync()
+      sync(event)
     }
     button.oncontextmenu = event => event.preventDefault()
   }
