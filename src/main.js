@@ -48,16 +48,16 @@ let audio
 let resolution = 1
 let sampleTime = 0
 let frameCount = 0
+let renderWidth = 0, renderHeight = 0
 
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.fov = 54 + 18 * Math.max(0,1-camera.aspect)
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65)*resolution)
-  renderer.setSize(innerWidth,innerHeight,false)
+  renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.65)*resolution)
+  renderWidth = innerWidth
+  renderHeight = innerHeight
 }
-resize()
-window.addEventListener('resize',resize)
 
 function reset() {
   ended = cameraLean = 0
@@ -129,9 +129,10 @@ function update(delta) {
   fill.style.width = `${ride.distance/finish*100}%`
   route.ariaValueNow = Math.round(ride.distance/finish*100)
   cameraLean += (ride.lean-cameraLean)*(1-Math.exp(-5*delta))
-  const offset = Math.min(1,camera.aspect/1.3)
-  const pullBack = Math.max(0,.81-camera.aspect)*2.74
+  const portrait = 1-THREE.MathUtils.smoothstep(camera.aspect,.48,.91)
   const landing = THREE.MathUtils.smoothstep(ride.distance,finish-10,finish)
+  const offset = Math.min(1,camera.aspect/1.3)*(1-portrait*Math.max(cameraLean**2,landing))
+  const pullBack = Math.max(0,.81-camera.aspect)*2.74 + portrait*(cameraLean**2*.55+landing*2.2)
   camera.position.set(1.53*offset+cameraLean*1.06,height(ride.distance)+.91+Math.sin(clock.value*1.83)*.034,5.35+pullBack+landing-ride.distance)
   camera.rotation.set(-.293,.108*offset+cameraLean*.03,-.032*cameraLean,'YXZ')
   valley(camera,ride.distance)
@@ -165,6 +166,7 @@ function frame(now) {
     }
     sampleTime = frameCount = 0
   }
+  if (innerWidth !== renderWidth || innerHeight !== renderHeight) resize()
   clock.value += delta
   update(delta)
   requestAnimationFrame(frame)

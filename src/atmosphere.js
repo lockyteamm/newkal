@@ -52,24 +52,55 @@ function mist(scene) {
     ctx.fillStyle = fade
     ctx.fillRect(0,0,128,128)
   })
-  const clouds = []
-  for (const [distance,side] of waterfalls) {
-    for(let index=0;index<11;index++) {
-      const mist = new THREE.Sprite(new THREE.SpriteMaterial({map:mistMap,depthWrite:false,opacity:.64}))
+  const rainbow = paint(512,ctx=>{
+    const spectrum = ctx.createRadialGradient(256,370,156,256,370,218)
+    spectrum.addColorStop(0,'#8461ff00')
+    spectrum.addColorStop(.17,'#a185ff94')
+    spectrum.addColorStop(.3,'#39c9ffbd')
+    spectrum.addColorStop(.44,'#7effa2c2')
+    spectrum.addColorStop(.58,'#fff860c9')
+    spectrum.addColorStop(.72,'#ffab52c7')
+    spectrum.addColorStop(.85,'#ff627490')
+    spectrum.addColorStop(1,'#ff8e6800')
+    ctx.fillStyle=spectrum
+    ctx.fillRect(0,0,512,512)
+    ctx.globalCompositeOperation='destination-in'
+    const fade = ctx.createLinearGradient(0,140,0,356)
+    fade.addColorStop(0,'white')
+    fade.addColorStop(1,'transparent')
+    ctx.fillStyle=fade
+    ctx.fillRect(0,0,512,512)
+  })
+  const plane = new THREE.PlaneGeometry(1,1)
+  const haze = new THREE.MeshBasicMaterial({map:mistMap,transparent:true,depthWrite:false,opacity:.64})
+  const transform = new THREE.Object3D()
+  const clouds = waterfalls.map(([distance,side])=>{
+    const particles = Array.from({length:11},()=>{
       const lateral = side*random(6.3,15)
       const vertical = height(distance)-random(14.2,16.2)
-      attach(scene,mist,lateral,vertical,-distance+random(2.2,5))
-      mist.scale.set(random(5,10),random(3,6),1)
-      clouds.push({mist,lateral,vertical,distance})
-    }
-  }
-  return (travel,time) => {
-    clouds.forEach(({mist,vertical,lateral,distance},index) => {
-      mist.visible = distance-travel < 72 && distance > travel
-      if(!mist.visible) return
-      mist.position.y = vertical+Math.sin(time*1.7+index)*.59
-      mist.position.x = lateral+Math.cos(time+index)*.74
+      return {lateral,vertical,depth:-distance+random(2.2,5),width:random(5,10),size:random(3,6)}
     })
+    const spray = new THREE.InstancedMesh(plane,haze,particles.length)
+    spray.frustumCulled = false
+    scene.add(spray)
+    const arc = new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:rainbow,transparent:true,depthWrite:false,fog:false}))
+    attach(scene,arc,side*12.5,height(distance)-7.3,-distance+2.72).scale.set(21,21,1)
+    return {spray,particles,arc,distance}
+  })
+  return (travel,time) => {
+    for (const {spray,particles,arc,distance} of clouds) {
+      const ahead = distance-travel
+      arc.visible = spray.visible = ahead > 0 && ahead < 68
+      if(!spray.visible) continue
+      arc.material.opacity = .85*THREE.MathUtils.smoothstep(ahead,1,13)*(1-THREE.MathUtils.smoothstep(ahead,26,55))
+      particles.forEach(({lateral,vertical,depth,width,size},index)=>{
+        transform.position.set(lateral+Math.cos(time+index)*.74,vertical+Math.sin(time*1.7+index)*.59,depth)
+        transform.scale.set(width,size,1)
+        transform.updateMatrix()
+        spray.setMatrixAt(index,transform.matrix)
+      })
+      spray.instanceMatrix.needsUpdate = true
+    }
   }
 }
 

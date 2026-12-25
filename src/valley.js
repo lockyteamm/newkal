@@ -71,8 +71,11 @@ function water(clock, falls) {
         flow.y += 2. * sin(flow.x*.52 + flowTime) - flowTime * 2.;
         float ripples = noise(flow) + .51*noise(flow*2.);
         float sun = smoothstep(1.07,1.31,ripples);
-        float channel = smoothstep(.32,.515,abs(flowUV.x - .5)+.4+noise(flow*.031)*.043);
-        diffuseColor.rgb = mix(vec3(.001,.319,.36), vec3(.008,.76,.64),noise(flow*.047)*.75 + ripples*.19) * (1.46-channel) + vec3(.85,.94,.85)*sun;
+        float shade = noise(vec2(flow.x*.64,flow.y*.035));
+        float bank = smoothstep(.042,.138,abs(flowUV.x-.5) + (shade-.5)*.082 + .021*ripples);
+        vec3 channel = mix(vec3(.001,.336,.405),vec3(.012,.764,.621),shade*.81 + ripples*.23);
+        vec3 reflection = mix(vec3(.002,.163,.162),vec3(.034,.399,.206),shade);
+        diffuseColor.rgb = mix(channel,reflection,bank) + vec3(.85,.94,.85)*sun*(1.-.7*bank);
       `)
   }
   material.customProgramCacheKey = () => falls ? 'waterfall' : 'river'
@@ -81,8 +84,10 @@ function water(clock, falls) {
 
 export function makeValley(scene, clock) {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(395,395),new THREE.MeshBasicMaterial({map:skyTexture(),fog:false}))
+  sky.renderOrder = 3
   scene.add(sky)
   const river = new THREE.Mesh(new THREE.PlaneGeometry(69,365),water(clock,false))
+  river.renderOrder = 2
   attach(scene,river,0,height(138)-16,-138).rotation.x = -Math.PI/2 - Math.atan(.1)
   const curtain = water(clock,true)
   const cliffs = []
@@ -108,7 +113,7 @@ export function makeValley(scene, clock) {
         position.setZ(index,1.02-lip*2.5+random(-.05,.05))
         position.setX(index,position.getX(index)*(1.06-progress*.06))
       }
-      attach(cliff,new THREE.Mesh(geometry,curtain),center+offset*side,level-5.9,-distance)
+      attach(cliff,new THREE.Mesh(geometry,curtain),center+offset*side,level-5.9,-distance).renderOrder = 1
     }
     for(let step=0;step<42;step++) {
       const ledge = random(6.2,18)

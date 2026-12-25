@@ -211,10 +211,12 @@ export function plantMaterial(clock) {
   const material = new THREE.MeshBasicMaterial({map:foliageAtlas(), vertexColors:true, side: THREE.DoubleSide, alphaTest:.4})
   material.onBeforeCompile = shader => {
     shader.uniforms.windTime = clock
-    shader.vertexShader = `uniform float windTime;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `
+    shader.vertexShader = `uniform float windTime; attribute float bend;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `
       vec3 transformed = position;
-      transformed.x += sin(windTime * 1.7 + position.z + position.x * .4) * .065 * fract(uv.y * 4.);
-      transformed.y += cos(windTime + position.x * 2. + position.z) * .037;
+      float gust = windTime * 1.7 + position.z * .46 + position.x * .28;
+      transformed.x += (sin(gust) + .31 * sin(2.4 * gust + position.y)) * bend;
+      transformed.y += cos(gust + position.x) * bend * .32;
+      vColor.rgb *= 1. + .075 * sin(gust * .62 + position.y);
     `)
   }
   return material

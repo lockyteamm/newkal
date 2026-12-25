@@ -1,7 +1,12 @@
-/** Course artwork and geometry, driven by the same ring positions as the simulation. */
+/** Builds the ride's rings and landing, sharing spectator positions with the expedition crew. */
 import * as THREE from 'three'
 import { bake, box, group, paint, randomSource, rod, tau, tube } from './model.js'
 import { finish, height, rings } from './ride.js'
+
+export const spectators = [-1,1].flatMap(side => [
+  {lateral:side*1.95,depth:.59,look:side===1 ? 4 : 1,role:'cheer'},
+  {lateral:side*3.71,depth:-.58,look:side===1 ? 5 : 0,role:'wave'},
+])
 
 function drawRing(ctx) {
   ctx.translate(512,512)
@@ -70,9 +75,15 @@ function platform(scene) {
     ctx.fillRect(0,0,128,128)
   })
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(2.55,1.95),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}))
-  landing.position.set(-.28,.106,.05)
+  landing.position.set(-.18,.106,.05)
   landing.rotation.x = -Math.PI/2
   deck.add(landing)
+  for (const {lateral,depth} of spectators) {
+    const shade = landing.clone()
+    shade.position.set(lateral-.14,.106,depth+.05)
+    shade.scale.set(.71,.56,1)
+    deck.add(shade)
+  }
   return deck
 }
 

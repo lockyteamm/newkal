@@ -1,6 +1,6 @@
 /** River islands and their residents. The scene loop drives makeRiverLife with course progress and time. */
 import * as THREE from 'three'
-import { bake, group, mesh, oval, paint, randomSource, rod, tau } from './model.js'
+import { bake, group, mesh, oval, paint, randomSource, rod, tau, tube } from './model.js'
 import { height } from './ride.js'
 
 const random = randomSource(7556)
@@ -66,6 +66,62 @@ function riverbank(scene,distance,side) {
     const ahead = distance-travel
     island.visible = ahead>9 && ahead<74
     if(island.visible) for(const animate of family) animate(time)
+  }
+}
+
+function egrets(scene) {
+  const white = 0xfffce8
+  const body = new THREE.Group()
+  oval(body,white,0,0,0,.44,.193,.187)
+  tube(body,white,[[.18,0,0],[.43,.115,0],[.34,.297,0],[.565,.416,0]],.072,10)
+  oval(body,white,.59,.415,0,.15,.103,.1)
+  rod(body,0xff9911,[.667,.406,0],[1.053,.395,0],.064,.006,6)
+  const wing = new THREE.Group()
+  for (const side of sides) {
+    oval(body,charcoal,.621,.439,side*.093,.024,.027,.019)
+    rod(body,charcoal,[-.25,-.04,.063*side],[-.883,-.131,.094*side],.024,.014,5)
+  }
+  for(let index=0;index<6;index++) {
+    oval(wing,index<4 ? white : 0xd6ecff,-.23+.076*index,.026,.4+index*.078,.139,.044,.41).rotation.y = -.15
+  }
+  function batch(part,count) {
+    bake(part)
+    const [model] = part.children
+    const flock = new THREE.InstancedMesh(model.geometry,model.material,count)
+    flock.frustumCulled = false
+    scene.add(flock)
+    return flock
+  }
+  const bodies = batch(body,7)
+  const wings = batch(wing,14)
+  const bird = new THREE.Object3D(), flap = new THREE.Object3D()
+  const crossings = [56,108,181]
+  return (travel,time)=>{
+    const crossing = crossings.findIndex(depth=>depth-travel>2 && depth-travel<44)
+    bodies.visible = wings.visible = crossing>=0
+    if(crossing<0) return
+    const distance = crossings[crossing]
+    const side = crossing%2 ? -1 : 1
+    const progress = (travel-distance+44)/42
+    for(let index=0;index<bodies.count;index++) {
+      const row = Math.ceil(index/2)
+      const depth = distance+(index%2 ? row : -row)*1.35
+      const horizontal = side*(-18+progress*40-row*1.85)
+      const phase = time*5.8+index*3.81
+      const vertical = height(depth)-12.5+progress*7.3+.24*Math.sin(phase)+.43*row
+      bird.position.set(horizontal,vertical,-depth)
+      bird.rotation.set(0,side===1 ? 0 : Math.PI,.17)
+      bird.scale.setScalar(.93+.08*Math.cos(index))
+      bird.updateMatrix()
+      bodies.setMatrixAt(index,bird.matrix)
+      for(const [part,sign] of sides.entries()) {
+        flap.rotation.x = (sign<0 ? Math.PI : 0)-sign*(.31+.74*Math.sin(phase))
+        flap.position.z = sign*.079
+        flap.updateMatrix()
+        wings.setMatrixAt(index*2+part,flap.matrix.premultiply(bird.matrix))
+      }
+    }
+    bodies.instanceMatrix.needsUpdate = wings.instanceMatrix.needsUpdate = true
   }
 }
 
@@ -144,6 +200,6 @@ export function makeRiverLife(scene) {
       ctx.stroke()
     }
   })
-  const neighbors = [leapingPod(scene,foam),riverbank(scene,46,-1),riverbank(scene,95,1),riverbank(scene,126,-1),riverbank(scene,162,1),riverbank(scene,197,-1)]
+  const neighbors = [egrets(scene),leapingPod(scene,foam),riverbank(scene,46,-1),riverbank(scene,95,1),riverbank(scene,126,-1),riverbank(scene,162,1),riverbank(scene,197,-1)]
   return (travel,time)=>neighbors.forEach(animate=>animate(travel,time))
 }

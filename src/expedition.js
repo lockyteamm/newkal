@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { bake, box, group, mesh, oval, randomSource, rod, tube } from './model.js'
 import { finish, height } from './ride.js'
+import { spectators } from './course.js'
 
 const ink = 0x201a28, rope = 0xd69139, wood = 0x7a4221, gold = 0xffbc13, cream = 0xfff4c9
 const outfits = [0xff4221,0x0ec9ac,0x008ccc,0xffae0b,0xf72f81,0x4ab738]
@@ -214,8 +215,8 @@ export function makeExpedition(scene) {
     bridge.actions.push(explorer(bridge.base,lateral,.014*lateral*lateral+.12,0,index,role))
   }
   const landing = station(0,finish,-2.94)
-  for(const side of sides) {
-    landing.actions.push(explorer(landing.base,side*2.55,0,.45,side===1 ? 4 : 1,'cheer'),explorer(landing.base,side*3.55,0,-.83,side===1 ? 5 : 0,'wave'))
+  for(const {lateral,depth,look,role} of spectators) {
+    landing.actions.push(explorer(landing.base,lateral,0,depth,look,role))
   }
   for(const [index,distance] of [35,69,102,145,186,226].entries()) {
     const side = index%2 ? -1 : 1

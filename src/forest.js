@@ -10,7 +10,7 @@ const choose = list => list[Math.floor(random(0,list.length))]
 const gorge = distance => THREE.MathUtils.smoothstep(distance,74,104) * (1-THREE.MathUtils.smoothstep(distance,122,148))
 
 function plantBatch(parent, material) {
-  const positions = [], colors = [], uvs = [], indices = []
+  const positions = [], colors = [], uvs = [], indices = [], bend = []
   const geometry = new THREE.BufferGeometry()
   parent.add(new THREE.Mesh(geometry, material))
   return {
@@ -38,6 +38,7 @@ function plantBatch(parent, material) {
         positions.push(horizontal + lateral*cos + rise*sin, vertical + rise*cos - lateral*sin, -distance + rise * tilt)
         const shade = light * (.52 + up*.65) * (.65+sun*.55)
         colors.push(shade*(.72+.35*sun),shade,shade*(1.3-sun*.3))
+        bend.push(kind === 11 ? (1-up)*.22 : up*Math.min(.19,size*.037))
         uvs.push((kind%4 + (flip ? 1-across : across))*.25,(3-Math.floor(kind/4)+up)*.25)
       }
       indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3)
@@ -45,6 +46,7 @@ function plantBatch(parent, material) {
     build() {
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
       geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+      geometry.setAttribute('bend',new THREE.Float32BufferAttribute(bend,1))
       geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2))
       geometry.setIndex(indices)
     },
