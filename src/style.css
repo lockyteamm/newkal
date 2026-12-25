@@ -1,0 +1,159 @@
+/* Responsive race instrumentation and controls over the WebGL canvas. */
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-800.css';
+@import '@fontsource/barlow-condensed/latin-700-italic.css';
+
+:root {
+  --inset: clamp(18px, 2.35vw, 36px);
+  --gold: #ffda52;
+  --mint: #60e6ea;
+  --navy: #092339;
+  --bottom: max(var(--inset), env(safe-area-inset-bottom));
+  --top: max(var(--inset), env(safe-area-inset-top));
+  --left: max(var(--inset), env(safe-area-inset-left));
+  --right: max(var(--inset), env(safe-area-inset-right));
+  font: 600 16px Barlow, sans-serif;
+  color: white;
+  background: #95dcfa;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+body, h1, h2, p { margin: 0 }
+body { overflow: hidden }
+canvas { display: block }
+main { position: fixed; inset: 0; pointer-events: none }
+main > * { position: absolute }
+svg {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.symbols { position: absolute; width: 0; height: 0 }
+.glass {
+  background: linear-gradient(130deg, #0b2b43eb, #081e33d9);
+  border: 1px solid #ffffff40;
+  border-radius: 1.08em;
+  box-shadow: 0 4px 15px #06273a28, inset 0 1px #ffffff14;
+  backdrop-filter: blur(8px);
+}
+.stats, .actions { display: flex; align-items: center; top: var(--top) }
+.stats { left: var(--left); padding: .83em 0 .95em }
+.stat { display: flex; align-items: center; gap: .77em; padding: 0 1.36em }
+.stat + .stat { border-left: 1px solid #fff4 }
+.stat > svg { height: 2.15em; width: 2.15em }
+.timer { color: var(--gold); stroke-width: 2.75 }
+.bridge { color: var(--mint) }
+h2 { text-transform: uppercase; font-size: .7125em; font-weight: 800; line-height: 1.25; letter-spacing: .135em }
+.stat h2 { color: #dae7ed; margin-bottom: .23em }
+strong, h1 { font: italic 700 2.12em/.94 'Barlow Condensed', sans-serif }
+#time { display: block; min-width: 2.17em; font-variant-numeric: tabular-nums }
+#time.urgent { color: #ff806e }
+small { font-size: .8em; color: #c0d3df }
+.actions { gap: .68em; right: var(--right) }
+button {
+  pointer-events: auto;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  color: inherit;
+  width: 3.18em;
+  height: 3.18em;
+  touch-action: none;
+  transition: transform .14s, background-color .15s, color .15s;
+}
+button.glass { border-radius: 50% }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+@media (hover:hover) {
+  button:hover { color: var(--gold); transform: translateY(-2px); background-color: var(--navy) }
+}
+button:active, button.glass.held { transform: scale(.94); background: var(--gold); color: var(--navy) }
+.hints {
+  display: flex;
+  align-items: center;
+  gap: 1.58em;
+  left: var(--left);
+  bottom: var(--bottom);
+  padding: .93em 1.27em;
+  font-size: .94rem;
+}
+.hints div { display: flex; gap: .34em; align-items: center }
+kbd {
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.72em;
+  color: var(--navy);
+  background: #f6fafb;
+  border-radius: .34em;
+  box-shadow: 0 2px #a5baca;
+  font: inherit;
+  margin: -2px 0 0;
+}
+kbd:last-of-type { margin-right: .23em }
+kbd.held { transform: translateY(2px); background: var(--gold); box-shadow: none }
+kbd svg { width: 1.24em; height: 1.24em; stroke-width: 2.85 }
+[data-action=left] svg { transform: rotate(180deg) }
+[data-action=throttle] svg { transform: rotate(-90deg) }
+[data-action=brake] svg { transform: rotate(90deg) }
+.pad { display: none }
+.dial {
+  right: var(--right);
+  bottom: var(--bottom);
+  width: 9.5em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 12px #06273a38);
+}
+.dial > svg { position: absolute; width: 100%; height: 100% }
+.dial div { position: relative; text-align: center }
+.dial strong { font-size: 3.2em; padding-right: .09em }
+.dial h2 { margin-top: .33em; font-size: .77em; letter-spacing: .17em }
+#notice, #result { left: 50%; transform: translateX(-50%); text-align: center }
+#notice {
+  top: 16%;
+  text-shadow: 0 2px 3px #0b2233;
+  font: italic 700 1.8em/1 'Barlow Condensed',sans-serif;
+}
+#result { top: 28%; padding: 1.35em 2.4em; white-space: nowrap }
+#result h1 { font-size: 2.52em }
+#result p { margin: .6em 0 1.13em }
+#result button { border: none; border-radius: .76em; display: flex; gap: .6em; margin: auto; width: auto; padding: 0 1.3em; background: var(--gold); color: var(--navy) }
+#result svg { width: 1.13em }
+@media (max-width: 960px), (max-height: 640px) {
+  :root { font-size: 13px }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .hints { display: none }
+  .pad { display: flex; left: var(--left); right: var(--right); bottom: var(--bottom); gap: .6em }
+  .pad button { width: clamp(52px, 14vw, 72px); height: auto; aspect-ratio: 1 }
+  .pad svg { width: 26px; height: 26px }
+  .pad [data-action=brake] { margin-left: auto }
+  .pad [data-action=throttle]:not(.held) { color: var(--gold) }
+  .dial { font-size: 10px; bottom: calc(var(--bottom) + 85px) }
+}
+@media (max-width: 560px), (max-height: 480px) {
+  :root { --inset: 13px; font-size: 12px }
+  .stats { padding: .7em 0 .8em }
+  .stat { padding: 0 .83em; gap: .5em }
+  .stat h2 { font-size: .78em }
+  .stat > svg { width: 1.86em; height: 1.86em }
+  .actions { gap: .55em }
+  .actions button { width: 3.56em; height: 3.56em }
+  .actions svg { width: 1.74em; height: 1.74em }
+  .dial { font-size: 8.8px; bottom: calc(var(--bottom) + 70px) }
+  #notice { top: 18% }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .dial { right: calc(var(--right) + 108px); top: var(--top); bottom: auto; font-size: 7px }
+  .pad button { width: 52px }
+}
