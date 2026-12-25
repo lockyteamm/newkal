@@ -32,9 +32,9 @@ const surfaceVertex = `
         localPoint.z += swing * (.85-position.y)*.36;
         localPoint.y += .082 * max(0.,cos(clock*6.2+phase)*joint) * (.85-position.y);
       } else if (joint==3.) {
-        localPoint.x += sin(clock*5.+phase*3.) * max(0.,position.y-1.41)*.6;
+        localPoint.x += sin(clock*5.+phase*3.) * max(0.,position.y-1.5)*.44;
       } else if (abs(joint)==2.) {
-        localPoint.z -= stride * joint * (1.24-position.y)*.254;
+        localPoint.z -= stride * joint * max(0.,1.38-position.y)*.193;
       }
       localPoint.y += .012 * sin(clock*2.9+phase)*position.y;
     #endif
@@ -73,12 +73,20 @@ const surfaceFragment = `
       }
       float shadow = length((localPoint.xz-vec2(.03,.47))*vec2(.93,1.76));
       color *= .82+.18*smoothstep(.68,1.35,shadow+max(0.,localPoint.y-.93)*4.);
+      vec3 vent = vec3(abs(localPoint.x)-.82,localPoint.y-.931,localPoint.z-1.91);
+      color *= .72+.28*smoothstep(.07,.28,length(vent*vec3(1.,2.,.58)));
       color *= 1.-.137*smoothstep(.68,.94,paint.b);
+    #elif defined(CITIZEN)
+      float collar = length((localPoint-vec3(0.,1.502,.018))*vec3(1.,2.7,1.));
+      color *= .74+.26*smoothstep(.02,.216,collar);
+      color *= .71+.29*smoothstep(0.,.24,localPoint.y);
     #else
       vec2 st = vec2(world.x + world.z, world.y + world.z*.27);
       float noise = texture2D(grain, st*.64).r + texture2D(grain, st*.026).g + texture2D(grain, st*.005).b;
       color += (noise - 1.5) * .053;
       color *= .885+.115*smoothstep(0.,5.2,world.y);
+      float base = 1.-smoothstep(0.,.53,abs(world.y-.95));
+      color *= 1.-.145*base*(1.-abs(normal.y));
       color += vec3(.064,.008,.0) * max(.0,normal.x) * smoothstep(2.,9.,world.y);
       color *= .66 + .34*smoothstep(-.1, 1.25, world.y + noise*.12);
       color += vec3(.00,.08,.09)*max(0.,1.-world.y*.4);

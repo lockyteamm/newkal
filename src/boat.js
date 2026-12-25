@@ -1,6 +1,7 @@
 /** speedboat builds the chase camera's runabout; its pennant flexes with the race clock. */
 import * as THREE from 'three'
 import { Model, sides, shade, random } from './geometry.js'
+import { head } from './characters.js'
 
 const cream = 0xfff1c9, aqua = 0x08a8ab, cherry = 0xb6471e, steel = 0xbadbe4
 
@@ -98,21 +99,13 @@ function cockpit(model, glass) {
     if (!(col%10)) model.tube(section(col,0),section(col,1),.027,steel,6)
     if (col === 19) model.tube(section(20,0),section(20,1),.027,steel,6)
   }
-  model.loft(-.45,1,-.11,[[0,.227,.19],[.2,.313,.212],[.3,.28,.164],[.364,.135,.125]],0xf54b25,16)
-  model.oval(-.45,1.345,-.092,.19,.052,.158,cream,16,6)
-  model.oval(-.45,1.517,-.161,.196,.223,.192,0xe09263,16,12)
-  model.oval(-.45,1.552,-.111,.205,.18,.191,0x4b231c,18,10)
-  for (let lock = -3; lock <= 3; lock++) {
-    model.oval(-.45+lock*.054,1.476,.028-.009*lock*lock,.052,.078,.056,lock%2 ? 0x53291a : 0x422019)
-  }
-  model.oval(-.45,1.694,-.166,.241,.123,.24,cream,22,11,.78)
-  model.oval(-.45,1.627,-.324,.233,.037,.214,0x213546,16)
-  model.oval(-.45,1.608,-.166,.223,.046,.212,0x223744,18,8,.68)
-  model.oval(-.45,1.616,.047,.119,.012,.013,0xffac28)
+  model.loft(-.45,1,-.11,[[0,.188,.13],[.19,.206,.14],[.327,.237,.116],[.377,.113,.091],[.39,.073,.067]],0xf54b25,16)
+  model.loft(-.45,1.351,-.127,[[0,.132,.116],[.054,.109,.093],[.079,.082,.072]],cream,16)
+  model.loft(-.45,1.4,-.135,[[0,.077,.068],[.101,.071,.073]],0xd88957,12)
+  model.at(-.45,1.468,-.16,Math.PI,()=>head(model,{skin:0xe09263,hair:0x4b231c,captain:true}))
   for (const side of sides) {
-    const left = -.45+side*.241
-    model.oval(-.45+side*.185,1.474,-.13,.043,.073,.065,0xf2a16d)
-    model.loft(left,1,-.128,[[.03,.063,.096,-.283],[.13,.105,.139,-.19],[.24,.108,.154],[.29,.042,.05]],cream,12)
+    const left = -.45+side*.214
+    model.loft(left,1,-.128,[[.032,.066,.093,-.283],[.13,.082,.123,-.19],[.285,.088,.115],[.342,.038,.062]],cream,12)
     model.tube([left,1.06,-.4],[left,1.183,-.68],.071,0xe99568,9,.047)
   }
 }
